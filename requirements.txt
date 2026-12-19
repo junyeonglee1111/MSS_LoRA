@@ -1,0 +1,22 @@
+# PyTorch는 여기에 넣지 않는다. GPU에 맞는 빌드를 먼저 설치할 것:
+#   pip install torch torchaudio --index-url https://download.pytorch.org/whl/cu128   (RTX 50 시리즈)
+#   pip install torch torchaudio --index-url https://download.pytorch.org/whl/cpu     (CPU 전용 개발)
+# MSST 자체 의존성(einops, librosa, loralib 등)은 scripts/setup_msst.sh가 설치한다.
+
+# --- 오디오 / 수치 계산 ---
+numpy
+scipy
+soundfile>=0.12
+pyyaml>=6.0
+
+# --- 분석 / 통계 / 그림 ---
+pandas
+matplotlib
+statsmodels       # 다중 비교 보정 등
+
+# --- 데이터셋 (3회차, 데이터 준비 담당만) ---
+# MoisesDB: PyPI 미배포라 git에서 설치. 데이터는 music.ai/research 에서 별도 다운로드.
+#   pip install git+https://github.com/moises-ai/moises-db.git
+
+# --- 개발 ---
+pytest>=7.4

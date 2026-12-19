@@ -1,0 +1,12 @@
+# conda 가상환경
+# 생성: conda env create -f environment.yml
+# 활성화: conda activate bandlora
+# 이후 PyTorch -> requirements.txt -> setup_msst.sh 순서로 설치 (README 환경 설정 참고).
+# PyTorch를 여기서 설치하지 않는 이유: GPU에 맞는 CUDA 빌드를 직접 골라야 하기 때문.
+name: bandlora
+channels:
+  - conda-forge
+dependencies:
+  - python=3.11
+  - ffmpeg          # MP3 등 디코딩용 시스템 의존성
+  - pip
