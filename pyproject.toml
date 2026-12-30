@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "bandlora"
 version = "0.1.0"
-description = "Band-selective LoRA fine-tuning for Mel-Band RoFormer music source separation"
+description = "Band-selective LoRA fine-tuning for RoFormer-based music source separation"
 requires-python = ">=3.10"
 
 [tool.setuptools.packages.find]
@@ -13,3 +13,4 @@ where = ["src"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["src", "scripts"]
