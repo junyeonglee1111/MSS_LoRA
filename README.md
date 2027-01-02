@@ -62,6 +62,19 @@ python -m pytest
 python scripts/check_lora.py
 ```
 
+### 코랩에서 실행
+
+코랩 기본 파이썬은 3.13이라 MSST 의존성 일부가 설치되지 않습니다.
+`scripts/colab.sh`가 저장소 안에 Python 3.11 환경을 따로 만듭니다. 셀에서 아래 명령을 차례로 실행합니다.
+
+```bash
+!git clone -q -b leejy https://github.com/junyeonglee1111/MSS_LoRA.git /content/MSS_LoRA
+!bash /content/MSS_LoRA/scripts/colab.sh setup     # 설치와 확인. 도중에 끊기면 다시 실행
+!bash /content/MSS_LoRA/scripts/colab.sh measure   # 학습 메모리와 스텝 시간 (GPU 런타임)
+```
+
+런타임이 지워지면 `outputs/`도 사라지므로 화면에 나온 결과 CSV를 따로 저장합니다.
+
 2회차 측정 명령(점수 재현, 학습 메모리와 시간, MoisesDB 곡 수)은 [docs/weekly/02_1228.md](docs/weekly/02_1228.md)에 있습니다.
 
 데이터셋은 저장소에 올리지 않습니다. 각자 받아서 `data/` 아래에 두거나 경로를 설정 파일에 적습니다.
