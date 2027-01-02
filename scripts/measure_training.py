@@ -8,6 +8,7 @@ MSST의 학습 스텝(자동 혼합 정밀도, 모델 내부 손실, 설정 파�
 사용 예
     python scripts/measure_training.py
     python scripts/measure_training.py --chunk-seconds 6 8 --torch-checkpoint
+    python scripts/measure_training.py --units-per-hour 1.94   # 코랩: GPU끼리 비용 비교
 """
 from __future__ import annotations
 
@@ -85,6 +86,8 @@ def main() -> None:
     parser.add_argument("--steps", type=int, default=10, help="시간을 재는 스텝 수")
     parser.add_argument("--torch-checkpoint", action="store_true",
                         help="중간값을 저장하지 않고 다시 계산해 메모리를 줄인다")
+    parser.add_argument("--units-per-hour", type=float,
+                        help="코랩의 시간당 유닛 소모량. 주면 1,000스텝에 드는 유닛도 계산한다")
     parser.add_argument("--config", type=Path, default=CONFIG)
     parser.add_argument("--checkpoint", type=Path, default=CHECKPOINT)
     parser.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
@@ -95,8 +98,10 @@ def main() -> None:
         # WSL에서는 GPU 메모리가 모자라면 느린 시스템 메모리로 넘어갈 수 있어 한도를 정해 둔다
         torch.cuda.set_per_process_memory_fraction(0.95)
         gpu = torch.cuda.get_device_properties(0)
+        device_name = gpu.name
         print(f"{gpu.name}, {gpu.total_memory / 1024**3:.1f}GB")
     else:
+        device_name = "CPU"
         print("GPU가 없어 CPU로 실행합니다. 동작 확인용이며 시간과 메모리는 의미가 없습니다.")
 
     rows, step_time = [], {}
@@ -105,14 +110,16 @@ def main() -> None:
             try:
                 trainable, per_step, peak = measure(setting, seconds, args)
                 step_time[seconds, setting] = per_step
-                result = [trainable, f"{per_step:.3f}", f"{peak:.2f}"]
+                units = per_step * 1000 / 3600 * args.units_per_hour if args.units_per_hour else None
+                result = [trainable, f"{per_step:.3f}", f"{peak:.2f}", f"{units:.3f}" if units else ""]
                 memory = f"최대 메모리 {peak:.1f}GB" if args.device.startswith("cuda") else "메모리 측정 안 함"
                 print(f"{seconds:g}초 {setting}: 학습 파라미터 {trainable:,}개, "
-                      f"스텝당 {per_step:.2f}초, {memory}")
+                      f"스텝당 {per_step:.3f}초, {memory}"
+                      + (f", 1,000스텝에 {units:.2f}유닛" if units else ""))
             except torch.OutOfMemoryError:
-                result = ["", "", "OOM"]
+                result = ["", "", "OOM", ""]
                 print(f"{seconds:g}초 {setting}: 메모리 부족")
-            rows.append([setting, f"{seconds:g}", args.batch_size, args.torch_checkpoint, *result])
+            rows.append([device_name, setting, f"{seconds:g}", args.batch_size, args.torch_checkpoint, *result])
             gc.collect()
             if args.device.startswith("cuda"):
                 torch.cuda.empty_cache()
@@ -120,8 +127,8 @@ def main() -> None:
     args.out.parent.mkdir(parents=True, exist_ok=True)
     with args.out.open("w", newline="", encoding="utf-8") as f:
         writer = csv.writer(f, lineterminator="\n")
-        writer.writerow(["setting", "chunk_s", "batch_size", "torch_checkpoint",
-                         "trainable_params", "s_per_step", "peak_gb"])
+        writer.writerow(["gpu", "setting", "chunk_s", "batch_size", "torch_checkpoint",
+                         "trainable_params", "s_per_step", "peak_gb", "units_per_1k_steps"])
         writer.writerows(rows)
     print(f"저장: {args.out}")
 
