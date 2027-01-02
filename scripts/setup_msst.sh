@@ -34,12 +34,12 @@ fi
 
 mkdir -p third_party checkpoints
 
-if [ ! -d "$MSST_DIR/.git" ]; then
+# .git만 있고 HEAD가 없으면 내려받다 끊긴 것이므로 이어서 받는다
+if [ ! -d "$MSST_DIR/.git" ] || ! git -C "$MSST_DIR" rev-parse -q --verify HEAD >/dev/null; then
   echo "[1/5] MSST 클론 (커밋 ${MSST_COMMIT:0:7}, MIT)..."
   git init -q "$MSST_DIR"
-  git -C "$MSST_DIR" remote add origin "$MSST_REPO"
-  git -C "$MSST_DIR" fetch -q --depth 1 origin "$MSST_COMMIT"
-  git -C "$MSST_DIR" checkout -q FETCH_HEAD
+  git -C "$MSST_DIR" fetch -q --depth 1 "$MSST_REPO" "$MSST_COMMIT"
+  git -C "$MSST_DIR" checkout -q -f FETCH_HEAD
 else
   CURRENT=$(git -C "$MSST_DIR" rev-parse HEAD)
   if [ "$CURRENT" = "$MSST_COMMIT" ]; then
@@ -57,7 +57,10 @@ if [ -f "$CKPT" ] && checksum_ok "$CKPT"; then
   echo "[2/5] 4스템 체크포인트 이미 존재 (건너뜀): $CKPT"
 else
   echo "[2/5] BS-RoFormer 4스템 체크포인트 다운로드 (MIT, 약 527MB)..."
-  wget -c -O "$CKPT.part" "$CKPT_URL"
+  # 터미널이 아니면(노트북, 로그 파일) 진행 표시가 1만 줄을 넘으므로 간단히 표시한다
+  PROGRESS="dot:giga"
+  [ -t 2 ] && PROGRESS="bar"
+  wget -c --progress="$PROGRESS" -O "$CKPT.part" "$CKPT_URL"
   if ! checksum_ok "$CKPT.part"; then
     echo "오류: 내려받은 파일의 체크섬이 다릅니다. $CKPT.part 를 지우고 다시 실행하세요." >&2
     exit 1
